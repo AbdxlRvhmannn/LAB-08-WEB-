@@ -1,0 +1,120 @@
+<!doctype html>
+<html ng-app="recipeApp" lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Recipe Management System</title>
+
+
+  <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.3/angular.min.js"></script>
+
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body ng-controller="RecipeController as rc">
+
+  <header class="site-header">
+    <h1>Recipe Management System</h1>
+  </header>
+
+  <main class="container">
+
+ 
+    <section class="card form-card">
+      <h2>{{ rc.editIndex === null ? 'Add New Recipe' : 'Edit Recipe' }}</h2>
+      <form name="recipeForm" novalidate ng-submit="rc.saveRecipe()">
+
+        <label>Title <span class="req">*</span>
+          <input type="text" name="title" ng-model="rc.form.title" ng-minlength="2" ng-maxlength="100" required />
+        </label>
+        <div class="error" ng-show="recipeForm.title.$touched && recipeForm.title.$invalid">
+          <small ng-show="recipeForm.title.$error.required">Title is required.</small>
+          <small ng-show="recipeForm.title.$error.minlength">Title too short.</small>
+        </div>
+
+        <label>Ingredients (comma separated) <span class="req">*</span>
+          <textarea name="ingredients" ng-model="rc.form.ingredients" rows="3" required></textarea>
+        </label>
+        <div class="error" ng-show="recipeForm.ingredients.$touched && recipeForm.ingredients.$invalid">
+          <small>Ingredients are required.</small>
+        </div>
+
+        <label>Instructions <span class="req">*</span>
+          <textarea name="instructions" ng-model="rc.form.instructions" rows="4" required></textarea>
+        </label>
+        <div class="error" ng-show="recipeForm.instructions.$touched && recipeForm.instructions.$invalid">
+          <small>Instructions are required.</small>
+        </div>
+
+        <label>Image
+          <input type="file" accept="image/*" file-input="rc.form.imageFile" onchange="angular.element(this).scope().rc.handleFile(this.files)" />
+        </label>
+        <div class="preview" ng-if="rc.form.imageData">
+          <img ng-src="{{ rc.form.imageData }}" alt="Preview" />
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn primary" ng-disabled="recipeForm.$invalid">
+            {{ rc.editIndex === null ? 'Add Recipe' : 'Update Recipe' }}
+          </button>
+          <button type="button" class="btn" ng-click="rc.resetForm()">Reset</button>
+          <button type="button" class="btn danger" ng-click="rc.clearAll()" ng-if="rc.recipes.length">Clear All</button>
+        </div>
+
+      </form>
+    </section>
+
+    <section class="controls">
+      <input type="text" placeholder="Search by title or ingredient..." ng-model="rc.searchQuery" />
+      <label class="small">
+        Items per page:
+        <select ng-model="rc.itemsPerPage" ng-options="n for n in rc.pageSizes"></select>
+      </label>
+    </section>
+
+    <section class="grid">
+      <article class="recipe-card" ng-repeat="recipe in rc.filteredRecipes = (rc.recipes | filter:rc.searchFilter) | limitTo:rc.itemsPerPage:((rc.currentPage-1)*rc.itemsPerPage)">
+        <div class="thumb">
+          <img ng-src="{{ recipe.imageData || 'data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22140%22><rect width=%22100%25%22 height=%22100%25%22 fill=%22%23f3f3f3%22 /><text x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%23999%22 font-size=%2212%22>NO IMAGE</text></svg>' }}" alt="{{ recipe.title }}" />
+        </div>
+
+        <div class="card-body">
+          <h3>{{ recipe.title }}</h3>
+          <p class="ingredients"><strong>Ingredients:</strong> {{ rc.previewIngredients(recipe.ingredients) }}</p>
+          <div class="actions">
+            <button class="btn" ng-click="rc.viewRecipe(recipe)">View</button>
+            <button class="btn" ng-click="rc.startEdit($index + ((rc.currentPage-1)*rc.itemsPerPage))">Edit</button>
+            <button class="btn danger" ng-click="rc.deleteRecipe($index + ((rc.currentPage-1)*rc.itemsPerPage))">Delete</button>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="pagination" ng-if="rc.filteredRecipes.length > rc.itemsPerPage">
+      <button class="btn" ng-disabled="rc.currentPage===1" ng-click="rc.gotoPage(1)">« First</button>
+      <button class="btn" ng-disabled="rc.currentPage===1" ng-click="rc.gotoPage(rc.currentPage-1)">‹ Prev</button>
+
+      <span>Page {{rc.currentPage}} of {{ rc.pageCount() }}</span>
+
+      <button class="btn" ng-disabled="rc.currentPage===rc.pageCount()" ng-click="rc.gotoPage(rc.currentPage+1)">Next ›</button>
+      <button class="btn" ng-disabled="rc.currentPage===rc.pageCount()" ng-click="rc.gotoPage(rc.pageCount())">Last »</button>
+    </section>
+
+  </main>
+
+  <div class="modal" ng-class="{open: rc.viewing}" ng-click="rc.closeView($event)">
+    <div class="modal-content" ng-click="$event.stopPropagation()">
+      <button class="modal-close" ng-click="rc.viewing=false">✕</button>
+      <h2>{{ rc.viewRecipeData.title }}</h2>
+      <img ng-if="rc.viewRecipeData.imageData" ng-src="{{ rc.viewRecipeData.imageData }}" alt="{{ rc.viewRecipeData.title }}" class="view-img" />
+      <p><strong>Ingredients:</strong></p>
+      <ul>
+        <li ng-repeat="ing in rc.viewRecipeData.ingredients">{{ ing }}</li>
+      </ul>
+      <p><strong>Instructions:</strong></p>
+      <p class="instructions">{{ rc.viewRecipeData.instructions }}</p>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
